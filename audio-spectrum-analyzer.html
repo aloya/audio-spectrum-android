@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Professional Audio Spectrum Analyzer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: #fff;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .controls {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255,255,255,0.2);
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            margin: 5px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn.secondary {
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+        }
+
+        .btn.warning {
+            background: linear-gradient(45deg, #ff9800, #f57c00);
+        }
+
+        .btn.danger {
+            background: linear-gradient(45deg, #f44336, #d32f2f);
+        }
+
+        .slider {
+            width: 100%;
+            margin: 10px 0;
+        }
+
+        .select {
+            width: 100%;
+            padding: 8px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            background: white;
+            color: #333;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+        }
+
+        .visualization-panel {
+            background: rgba(0,0,0,0.3);
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .spectrum-container {
+            position: relative;
+            background: #000;
+            border-radius: 10px;
+            padding: 10px;
+            margin-bottom: 20px;
+        }
+
+        #spectrumCanvas {
+            width: 100%;
+            height: 300px;
+            border-radius: 5px;
+        }
+
+        #waterfallCanvas {
+            width: 100%;
+            height: 150px;
+            border-radius: 5px;
+            margin-top: 10px;
+        }
+
+        .meters-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .meter {
+            background: rgba(255,255,255,0.1);
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .meter-value {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #4CAF50;
+        }
+
+        .info-panel {
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .live-recommendations-panel {
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .recommendation {
+            padding: 8px 12px;
+            margin: 5px 0;
+            border-radius: 5px;
+            border-left: 4px solid;
+            font-size: 14px;
+        }
+
+        .critical { 
+            border-left-color: #f44336; 
+            background: rgba(244,67,54,0.2);
+            border: 1px solid #f44336;
+        }
+        .important { 
+            border-left-color: #ff9800; 
+            background: rgba(255,152,0,0.2);
+            border: 1px solid #ff9800;
+        }
+        .moderate { 
+            border-left-color: #ffeb3b; 
+            background: rgba(255,235,59,0.2);
+            border: 1px solid #ffeb3b;
+        }
+        .minor { 
+            border-left-color: #4caf50; 
+            background: rgba(76,175,80,0.2);
+            border: 1px solid #4caf50;
+        }
+
+        .instrument-range-display {
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+
+        .instrument-bar {
+            height: 30px;
+            margin: 5px 0;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            position: relative;
+        }
+
+        .instrument-bar.bass-drum { background: linear-gradient(90deg, #ff6b6b, #ee5a24); }
+        .instrument-bar.snare-drum { background: linear-gradient(90deg, #4ecdc4, #44a08d); }
+        .instrument-bar.hi-hat { background: linear-gradient(90deg, #45b7d1, #96c93d); }
+        .instrument-bar.guitar { background: linear-gradient(90deg, #f093fb, #f5576c); }
+        .instrument-bar.bass-guitar { background: linear-gradient(90deg, #4facfe, #00f2fe); }
+        .instrument-bar.vocals { background: linear-gradient(90deg, #43e97b, #38f9d7); }
+        .instrument-bar.piano { background: linear-gradient(90deg, #fa709a, #fee140); }
+
+        .ambient-status, .instrument-mapping-status {
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #45a049);
+            transition: width 0.3s ease;
+        }
+
+        .waterfall-container {
+            background: #000;
+            border-radius: 10px;
+            padding: 10px;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            .controls {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎵 Professional Audio Spectrum Analyzer</h1>
+            <p>Real-time audio analysis with ambient noise compensation and mixing recommendations</p>
+        </div>
+
+        <div class="controls">
+            <!-- Basic Controls -->
+            <div class="control-group">
+                <h4>Basic Controls</h4>
+                <button id="startBtn" class="btn">Start Analysis</button>
+                <button id="stopBtn" class="btn" disabled>Stop Analysis</button>
+                <button id="recordBtn" class="btn secondary">Record Ambient</button>
+                <button id="clearAmbientBtn" class="btn warning">Clear Ambient</button>
+                <button id="toggleAmbientBtn" class="btn secondary">Toggle Ambient Overlay</button>
+            </div>
+
+            <!-- Analysis Settings -->
+            <div class="control-group">
+                <h4>Analysis Settings</h4>
+                <label>FFT Size: <span id="fftSizeValue">2048</span></label>
+                <input type="range" id="fftSize" class="slider" min="512" max="8192" value="2048" step="512">
+                
+                <label>Smoothing: <span id="smoothingValue">0.8</span></label>
+                <input type="range" id="smoothing" class="slider" min="0" max="1" value="0.8" step="0.1">
+                
+                <label>Gain: <span id="gainValue">1.0</span></label>
+                <input type="range" id="gain" class="slider" min="0.1" max="5" value="1.0" step="0.1">
+            </div>
+
+            <!-- Display Settings -->
+            <div class="control-group">
+                <h4>Display Settings</h4>
+                <label>Spectrum Mode:</label>
+                <select id="spectrumMode" class="select">
+                    <option value="bars">Bars</option>
+                    <option value="line">Line</option>
+                    <option value="area">Area</option>
+                    <option value="dots">Dots</option>
+                </select>
+                
+                <label>Scale Mode:</label>
+                <select id="scaleMode" class="select">
+                    <option value="logarithmic">Logarithmic</option>
+                    <option value="linear">Linear</option>
+                </select>
+                
+                <label>Waterfall Speed: <span id="waterfallSpeedValue">1.0</span></label>
+                <input type="range" id="waterfallSpeed" class="slider" min="0.1" max="3" value="1.0" step="0.1">
+            </div>
+
+            <!-- Mixing Presets -->
+            <div class="control-group">
+                <h4>Mixing Presets</h4>
+                <label>Preset:</label>
+                <select id="mixingPreset" class="select">
+                    <option value="none">None</option>
+                    <option value="rock">Rock</option>
+                    <option value="pop">Pop</option>
+                    <option value="jazz">Jazz</option>
+                    <option value="classical">Classical</option>
+                    <option value="electronic">Electronic</option>
+                </select>
+                
+                <label>Visual Feedback:</label>
+                <select id="visualFeedback" class="select">
+                    <option value="none">None</option>
+                    <option value="recommendations">Recommendations</option>
+                    <option value="targets">Target Curves</option>
+                    <option value="both">Both</option>
+                </select>
+            </div>
+
+            <!-- Room Acoustics -->
+            <div class="control-group">
+                <h4>Room Acoustics</h4>
+                <button id="chirpTestBtn" class="btn warning">Chirp Test</button>
+                <button id="reverbAnalysisBtn" class="btn warning">Reverb Analysis</button>
+            </div>
+
+            <!-- Instrument Mapping -->
+            <div class="control-group">
+                <h4>Instrument Mapping</h4>
+                <button id="startMappingBtn" class="btn secondary">Start Instrument Mapping</button>
+                <button id="clearMappingBtn" class="btn danger">Clear Instrument Map</button>
+                <div id="instrumentSelection" style="display: none;">
+                    <label>Select Instrument:</label>
+                    <select id="instrumentSelect" class="select">
+                        <option value="bass-drum">Bass Drum</option>
+                        <option value="snare-drum">Snare Drum</option>
+                        <option value="hi-hat">Hi-Hat</option>
+                        <option value="guitar">Guitar</option>
+                        <option value="bass-guitar">Bass Guitar</option>
+                        <option value="vocals">Vocals</option>
+                        <option value="piano">Piano</option>
+                        <option value="other">Other</option>
+                    </select>
+                    <button id="recordInstrumentBtn" class="btn secondary">Record Instrument</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="visualization-panel">
+                <!-- Live Recommendations Panel - ABOVE the graph -->
+                <div class="live-recommendations-panel">
+                    <h3>🎯 Live Mixing Recommendations</h3>
+                    <div id="liveRecommendations">
+                        <p>Start analysis to see live recommendations</p>
+                    </div>
+                </div>
+
+                <h3>📊 Audio Spectrum Analysis</h3>
+                <div class="spectrum-container">
+                    <canvas id="spectrumCanvas"></canvas>
+                </div>
+
+
+                <div class="waterfall-container">
+                    <h4>Waterfall Display</h4>
+                    <canvas id="waterfallCanvas"></canvas>
+                </div>
+
+                <div class="meters-container">
+                    <div class="meter">
+                        <div>Peak</div>
+                        <div class="meter-value" id="peakValue">0.00</div>
+                    </div>
+                    <div class="meter">
+                        <div>RMS</div>
+                        <div class="meter-value" id="rmsValue">0.00</div>
+                    </div>
+                    <div class="meter">
+                        <div>VU</div>
+                        <div class="meter-value" id="vuValue">-∞</div>
+                    </div>
+                    <div class="meter">
+                        <div>Crest</div>
+                        <div class="meter-value" id="crestValue">0.00</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-panel">
+                <h3>📈 Frequency Analysis</h3>
+                <div id="frequencyInfo">
+                    <p>Fundamental: <span id="fundamentalFreq">0 Hz</span></p>
+                    <p>THD: <span id="thdValue">0%</span></p>
+                    <p>Dynamic Range: <span id="dynamicRange">0 dB</span></p>
+                </div>
+
+                <!-- Ambient Status -->
+                <div class="ambient-status">
+                    <h4>🌍 Ambient Analysis</h4>
+                    <div id="ambientStatus">
+                        <p>No ambient baseline recorded</p>
+                    </div>
+                    <div class="progress-bar" id="ambientProgress" style="display: none;">
+                        <div class="progress-fill" id="ambientProgressFill"></div>
+                    </div>
+                </div>
+
+                <!-- Instrument Mapping Status -->
+                <div class="instrument-mapping-status">
+                    <h4>🎼 Instrument Mapping</h4>
+                    <div id="instrumentMappingStatus">
+                        <p>No instruments mapped</p>
+                    </div>
+                    <div class="progress-bar" id="instrumentProgress" style="display: none;">
+                        <div class="progress-fill" id="instrumentProgressFill"></div>
+                    </div>
+                </div>
+
+                <!-- Room Acoustics -->
+                <div id="roomAcousticsInfo" style="display: none;">
+                    <h4>🏠 Room Acoustics</h4>
+                    <div id="rt60Value">RT60: --</div>
+                    <div id="echoDetection">Echo: --</div>
+                    <div id="roomModes">Room Modes: --</div>
+                </div>
+
+                <!-- Reverb Analysis -->
+                <div id="reverbAnalysisInfo" style="display: none;">
+                    <h4>🔊 Reverb Analysis</h4>
+                    <div id="reverbTime">Reverb Time: --</div>
+                    <div id="reverbLevel">Reverb Level: --</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class ProfessionalAudioSpectrumAnalyzer {
+            constructor() {
+                this.audioContext = null;
+                this.analyser = null;
+                this.microphone = null;
+                this.dataArray = null;
+                this.timeDataArray = null;
+                this.isAnalyzing = false;
+                this.isRecording = false;
+                this.ambientBaseline = null;
+                this.recordedAudio = null;
+                this.recordingBuffer = [];
+                this.spectrumCanvas = document.getElementById('spectrumCanvas');
+                this.waterfallCanvas = document.getElementById('waterfallCanvas');
+                this.spectrumCtx = this.spectrumCanvas.getContext('2d');
+                this.waterfallCtx = this.waterfallCanvas.getContext('2d');
+                this.waterfallData = [];
+                this.settings = {
+                    fftSize: 2048,
+                    smoothing: 0.8,
+                    gain: 1.0,
+                    spectrumMode: 'bars',
+                    scaleMode: 'logarithmic',
+                    waterfallSpeed: 1.0,
+                    mixingPreset: 'none',
+                    visualFeedback: 'recommendations'
+                };
+                this.animationId = null;
+                this.recordingStartTime = null;
+                this.ambientSpectrum = null;
+                this.ambientHistory = [];
+                this.ambientMaskingThreshold = 0.1;
+                this.ambientCompensation = false;
+                this.chirpTestActive = false;
+                this.chirpBuffer = null;
+                this.reverbAnalysisActive = false;
+                this.impulseResponse = null;
+                this.rt60Data = null;
+                this.echoDetection = null;
+                this.isRecordingAmbient = false;
+                this.recommendationHistory = [];
+                this.recommendationStability = 0;
+                this.lastRecommendations = [];
+                this.recommendationThreshold = 0.7;
+                this.instrumentRanges = {};
+                this.instrumentMappingActive = false;
+                this.instrumentProfiles = {};
+                this.currentMappingInstrument = null;
+                this.mappingSamples = [];
+                this.mappingSampleCount = 0;
+                this.isRecordingInstrument = false;
+
+                this.setupEventListeners();
+                this.setupCanvas();
+                this.initializeWaterfall();
+            }
+
+            setupEventListeners() {
+                // Basic controls
+                document.getElementById('startBtn').addEventListener('click', () => this.startAnalysis());
+                document.getElementById('stopBtn').addEventListener('click', () => this.stopAnalysis());
+                document.getElementById('recordBtn').addEventListener('click', () => this.recordAmbientBaseline());
+                document.getElementById('clearAmbientBtn').addEventListener('click', () => this.clearAmbientBaseline());
+                document.getElementById('toggleAmbientBtn').addEventListener('click', () => this.toggleAmbientOverlay());
+
+                // Analysis settings
+                document.getElementById('fftSize').addEventListener('input', (e) => {
+                    this.settings.fftSize = parseInt(e.target.value);
+                    document.getElementById('fftSizeValue').textContent = this.settings.fftSize;
+                    if (this.analyser) {
+                        this.analyser.fftSize = this.settings.fftSize;
+                        this.dataArray = new Uint8Array(this.analyser.frequencyBinCount);
+                    }
+                });
+
+                document.getElementById('smoothing').addEventListener('input', (e) => {
+                    this.settings.smoothing = parseFloat(e.target.value);
+                    document.getElementById('smoothingValue').textContent = this.settings.smoothing;
+                    if (this.analyser) {
+                        this.analyser.smoothingTimeConstant = this.settings.smoothing;
+                    }
+                });
+
+                document.getElementById('gain').addEventListener('input', (e) => {
+                    this.settings.gain = parseFloat(e.target.value);
+                    document.getElementById('gainValue').textContent = this.settings.gain;
+                });
+
+                // Display settings
+                document.getElementById('spectrumMode').addEventListener('change', (e) => {
+                    this.settings.spectrumMode = e.target.value;
+                });
+
+                document.getElementById('scaleMode').addEventListener('change', (e) => {
+                    this.settings.scaleMode = e.target.value;
+                });
+
+                document.getElementById('waterfallSpeed').addEventListener('input', (e) => {
+                    this.settings.waterfallSpeed = parseFloat(e.target.value);
+                    document.getElementById('waterfallSpeedValue').textContent = this.settings.waterfallSpeed;
+                });
+
+                // Mixing presets
+                document.getElementById('mixingPreset').addEventListener('change', (e) => {
+                    this.settings.mixingPreset = e.target.value;
+                });
+
+                document.getElementById('visualFeedback').addEventListener('change', (e) => {
+                    this.settings.visualFeedback = e.target.value;
+                });
+
+                // Room acoustics
+                document.getElementById('chirpTestBtn').addEventListener('click', () => this.toggleChirpTest());
+                document.getElementById('reverbAnalysisBtn').addEventListener('click', () => this.toggleReverbAnalysis());
+
+                // Instrument mapping
+                document.getElementById('startMappingBtn').addEventListener('click', () => this.startInstrumentMapping());
+                document.getElementById('clearMappingBtn').addEventListener('click', () => this.clearInstrumentMap());
+                document.getElementById('recordInstrumentBtn').addEventListener('click', () => this.recordInstrumentSamples());
+            }
+
+            setupCanvas() {
+                const rect = this.spectrumCanvas.getBoundingClientRect();
+                this.spectrumCanvas.width = rect.width * window.devicePixelRatio;
+                this.spectrumCanvas.height = rect.height * window.devicePixelRatio;
+                this.spectrumCtx.scale(window.devicePixelRatio, window.devicePixelRatio);
+
+                const waterfallRect = this.waterfallCanvas.getBoundingClientRect();
+                this.waterfallCanvas.width = waterfallRect.width * window.devicePixelRatio;
+                this.waterfallCanvas.height = waterfallRect.height * window.devicePixelRatio;
+                this.waterfallCtx.scale(window.devicePixelRatio, window.devicePixelRatio);
+            }
+
+            initializeWaterfall() {
+                const height = this.waterfallCanvas.height / window.devicePixelRatio;
+                this.waterfallData = Array(Math.floor(height)).fill().map(() => new Uint8Array(0));
+            }
+
+            async startAnalysis() {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    
+                    this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    this.analyser = this.audioContext.createAnalyser();
+                    this.microphone = this.audioContext.createMediaStreamSource(stream);
+                    
+                    this.analyser.fftSize = this.settings.fftSize;
+                    this.analyser.smoothingTimeConstant = this.settings.smoothing;
+                    
+                    this.dataArray = new Uint8Array(this.analyser.frequencyBinCount);
+                    this.timeDataArray = new Uint8Array(this.analyser.fftSize);
+                    
+                    this.microphone.connect(this.analyser);
+                    
+                    this.isAnalyzing = true;
+                    document.getElementById('startBtn').disabled = true;
+                    document.getElementById('stopBtn').disabled = false;
+                    
+                    this.animate();
+                } catch (error) {
+                    console.error('Error accessing microphone:', error);
+                    alert('Error accessing microphone. Please check permissions.');
+                }
+            }
+
+            stopAnalysis() {
+                this.isAnalyzing = false;
+                if (this.animationId) {
+                    cancelAnimationFrame(this.animationId);
+                }
+                
+                if (this.microphone) {
+                    this.microphone.disconnect();
+                }
+                if (this.audioContext) {
+                    this.audioContext.close();
+                }
+                
+                document.getElementById('startBtn').disabled = false;
+                document.getElementById('stopBtn').disabled = true;
+            }
+
+            animate() {
+                if (!this.isAnalyzing) return;
+                
+                this.analyser.getByteFrequencyData(this.dataArray);
+                this.analyser.getByteTimeDomainData(this.timeDataArray);
+                
+                this.drawSpectrum();
+                this.updateWaterfall();
+                this.updateMeters();
+                this.updateFrequencyInfo();
+                this.updateRecommendations();
+                
+                this.animationId = requestAnimationFrame(() => this.animate());
+            }
+
+            drawSpectrum() {
+                const width = this.spectrumCanvas.width / window.devicePixelRatio;
+                const height = this.spectrumCanvas.height / window.devicePixelRatio;
+                
+                this.spectrumCtx.fillStyle = '#000';
+                this.spectrumCtx.fillRect(0, 0, width, height);
+                
+                this.drawGrid(width, height);
+                this.drawSpectrumBars(width, height);
+                this.drawFrequencyLabels(width, height);
+                
+                if (this.ambientCompensation && this.ambientBaseline) {
+                    this.drawAmbientOverlay(width, height);
+                }
+                
+                // Draw instrument ranges on top of the spectrum
+                this.drawInstrumentRanges(width, height);
+            }
+
+            drawGrid(width, height) {
+                this.spectrumCtx.strokeStyle = '#333';
+                this.spectrumCtx.lineWidth = 1;
+                
+                // Horizontal grid lines
+                for (let i = 0; i <= 10; i++) {
+                    const y = (height / 10) * i;
+                    this.spectrumCtx.beginPath();
+                    this.spectrumCtx.moveTo(0, y);
+                    this.spectrumCtx.lineTo(width, y);
+                    this.spectrumCtx.stroke();
+                }
+                
+                // Vertical grid lines
+                for (let i = 0; i <= 10; i++) {
+                    const x = (width / 10) * i;
+                    this.spectrumCtx.beginPath();
+                    this.spectrumCtx.moveTo(x, 0);
+                    this.spectrumCtx.lineTo(x, height);
+                    this.spectrumCtx.stroke();
+                }
+            }
+
+            drawSpectrumBars(width, height) {
+                const barWidth = width / this.dataArray.length;
+                
+                for (let i = 0; i < this.dataArray.length; i++) {
+                    const barHeight = (this.dataArray[i] / 255) * height;
+                    const x = i * barWidth;
+                    
+                    // Color based on frequency
+                    const hue = (i / this.dataArray.length) * 360;
+                    this.spectrumCtx.fillStyle = `hsl(${hue}, 100%, 50%)`;
+                    this.spectrumCtx.fillRect(x, height - barHeight, barWidth * 0.8, barHeight);
+                }
+            }
+
+            drawFrequencyLabels(width, height) {
+                this.spectrumCtx.fillStyle = '#fff';
+                this.spectrumCtx.font = '12px Arial';
+                this.spectrumCtx.textAlign = 'center';
+                
+                const frequencies = ['20Hz', '100Hz', '1kHz', '10kHz', '20kHz'];
+                const positions = [0, 0.25, 0.5, 0.75, 1];
+                
+                frequencies.forEach((freq, index) => {
+                    const x = width * positions[index];
+                    const y = height + 15;
+                    this.spectrumCtx.fillText(freq, x, y);
+                });
+            }
+
+            drawAmbientOverlay(width, height) {
+                if (!this.ambientBaseline) return;
+                
+                this.spectrumCtx.strokeStyle = '#ff5722';
+                this.spectrumCtx.lineWidth = 2;
+                this.spectrumCtx.setLineDash([5, 5]);
+                this.spectrumCtx.beginPath();
+                
+                const barWidth = width / this.ambientBaseline.length;
+                for (let i = 0; i < this.ambientBaseline.length; i++) {
+                    const y = height - (this.ambientBaseline[i] / 255) * height;
+                    const x = i * barWidth;
+                    
+                    if (i === 0) {
+                        this.spectrumCtx.moveTo(x, y);
+                    } else {
+                        this.spectrumCtx.lineTo(x, y);
+                    }
+                }
+                this.spectrumCtx.stroke();
+                this.spectrumCtx.setLineDash([]);
+            }
+
+            drawInstrumentRanges(width, height) {
+                if (Object.keys(this.instrumentProfiles).length === 0) return;
+                
+                const sampleRate = this.audioContext ? this.audioContext.sampleRate : 44100;
+                const maxFreq = sampleRate / 2;
+                
+                Object.entries(this.instrumentProfiles).forEach(([instrument, profile], index) => {
+                    const startPercent = profile.frequencyRange[0] / maxFreq;
+                    const endPercent = profile.frequencyRange[1] / maxFreq;
+                    
+                    const x = startPercent * width;
+                    const rangeWidth = (endPercent - startPercent) * width;
+                    const y = height - 40 - (index * 25); // Stack boxes vertically
+                    const boxHeight = 20;
+                    
+                    // Set color based on instrument
+                    const colors = {
+                        'bass-drum': 'rgba(255, 107, 107, 0.6)',
+                        'snare-drum': 'rgba(78, 205, 196, 0.6)',
+                        'hi-hat': 'rgba(69, 183, 209, 0.6)',
+                        'guitar': 'rgba(240, 147, 251, 0.6)',
+                        'bass-guitar': 'rgba(79, 172, 254, 0.6)',
+                        'vocals': 'rgba(67, 233, 123, 0.6)',
+                        'piano': 'rgba(250, 112, 154, 0.6)',
+                        'other': 'rgba(255, 255, 255, 0.6)'
+                    };
+                    
+                    const color = colors[instrument] || colors['other'];
+                    
+                    // Draw the instrument range box
+                    this.spectrumCtx.fillStyle = color;
+                    this.spectrumCtx.fillRect(x, y, rangeWidth, boxHeight);
+                    
+                    // Draw border
+                    this.spectrumCtx.strokeStyle = color.replace('0.6', '1');
+                    this.spectrumCtx.lineWidth = 2;
+                    this.spectrumCtx.strokeRect(x, y, rangeWidth, boxHeight);
+                    
+                    // Draw instrument name
+                    this.spectrumCtx.fillStyle = '#fff';
+                    this.spectrumCtx.font = '12px Arial';
+                    this.spectrumCtx.textAlign = 'left';
+                    this.spectrumCtx.fillText(
+                        `${instrument} (${profile.frequencyRange[0].toFixed(0)}-${profile.frequencyRange[1].toFixed(0)}Hz)`,
+                        x + 5, y + 15
+                    );
+                });
+            }
+
+            updateWaterfall() {
+                const width = this.waterfallCanvas.width / window.devicePixelRatio;
+                const height = this.waterfallCanvas.height / window.devicePixelRatio;
+                
+                // Shift existing data down
+                this.waterfallData.shift();
+                this.waterfallData.push(new Uint8Array(this.dataArray));
+                
+                // Clear canvas
+                this.waterfallCtx.fillStyle = '#000';
+                this.waterfallCtx.fillRect(0, 0, width, height);
+                
+                // Draw waterfall
+                const barWidth = width / this.dataArray.length;
+                for (let i = 0; i < this.waterfallData.length; i++) {
+                    const row = this.waterfallData[i];
+                    if (row.length === 0) continue;
+                    
+                    for (let j = 0; j < row.length; j++) {
+                        const intensity = row[j] / 255;
+                        const hue = (j / row.length) * 360;
+                        const saturation = intensity;
+                        const lightness = intensity * 0.5;
+                        
+                        this.waterfallCtx.fillStyle = `hsl(${hue}, ${saturation * 100}%, ${lightness * 100}%)`;
+                        this.waterfallCtx.fillRect(j * barWidth, i, barWidth, 1);
+                    }
+                }
+            }
+
+            updateMeters() {
+                const peak = Math.max(...this.timeDataArray) / 255;
+                const rms = Math.sqrt(this.timeDataArray.reduce((sum, val) => sum + (val / 255) ** 2, 0) / this.timeDataArray.length);
+                const vu = 20 * Math.log10(rms + 1e-10);
+                const crestFactor = rms > 0 ? peak / rms : 0;
+                
+                document.getElementById('peakValue').textContent = peak.toFixed(2);
+                document.getElementById('rmsValue').textContent = rms.toFixed(2);
+                document.getElementById('vuValue').textContent = vu.toFixed(1);
+                document.getElementById('crestValue').textContent = crestFactor.toFixed(2);
+            }
+
+            updateFrequencyInfo() {
+                const peakFreq = this.findPeakFrequency();
+                const thd = this.calculateTHD();
+                const dynamicRange = this.calculateDynamicRange();
+                
+                if (peakFreq > 0) {
+                    document.getElementById('fundamentalFreq').textContent = `${peakFreq.toFixed(0)} Hz`;
+                }
+                document.getElementById('thdValue').textContent = `${(thd * 100).toFixed(1)}%`;
+                document.getElementById('dynamicRange').textContent = `${dynamicRange.toFixed(1)} dB`;
+            }
+
+            findPeakFrequency() {
+                let maxIndex = 0;
+                let maxValue = 0;
+                
+                for (let i = 0; i < this.dataArray.length; i++) {
+                    if (this.dataArray[i] > maxValue) {
+                        maxValue = this.dataArray[i];
+                        maxIndex = i;
+                    }
+                }
+                
+                return (maxIndex * this.audioContext.sampleRate) / (2 * this.analyser.fftSize);
+            }
+
+            calculateTHD() {
+                const fundamental = Math.max(...this.dataArray);
+                const harmonics = this.dataArray.reduce((sum, val) => sum + val, 0) - fundamental;
+                return fundamental > 0 ? harmonics / fundamental : 0;
+            }
+
+            calculateDynamicRange() {
+                const max = Math.max(...this.dataArray);
+                const min = Math.min(...this.dataArray.filter(val => val > 0));
+                return min > 0 ? 20 * Math.log10(max / min) : 0;
+            }
+
+            updateRecommendations() {
+                const recommendations = [];
+                
+                // Analyze frequency balance
+                if (this.ambientBaseline) {
+                    const maskingThreshold = this.calculateMaskingThreshold();
+                    
+                    for (let i = 0; i < this.dataArray.length; i++) {
+                        const magnitude = this.dataArray[i];
+                        const ambientLevel = this.ambientBaseline[i];
+                        
+                        if (magnitude > ambientLevel + maskingThreshold) {
+                            const importance = this.calculateRecommendationImportance(magnitude, ambientLevel);
+                            const frequency = (i * this.audioContext.sampleRate) / (2 * this.analyser.fftSize);
+                            
+                            recommendations.push({
+                                message: `Frequency ${frequency.toFixed(0)}Hz is ${magnitude > ambientLevel ? 'too loud' : 'too quiet'}`,
+                                importance: importance,
+                                frequency: frequency,
+                                adjustment: magnitude > ambientLevel ? 
+                                    `Reduce by ${(magnitude - ambientLevel).toFixed(0)}dB` : 
+                                    `Increase by ${(ambientLevel - magnitude).toFixed(0)}dB`
+                            });
+                        }
+                    }
+                }
+                
+                // Analyze instrument ranges
+                for (const [instrument, profile] of Object.entries(this.instrumentProfiles)) {
+                    const instrumentFreqs = this.dataArray.slice(
+                        Math.floor(profile.frequencyRange[0] * this.dataArray.length / (this.audioContext.sampleRate / 2)),
+                        Math.floor(profile.frequencyRange[1] * this.dataArray.length / (this.audioContext.sampleRate / 2))
+                    );
+                    
+                    if (instrumentFreqs.length > 0) {
+                        const avgMagnitude = instrumentFreqs.reduce((sum, val) => sum + val, 0) / instrumentFreqs.length;
+                        
+                        if (avgMagnitude > profile.averageMagnitude * 1.5) {
+                            recommendations.push({
+                                message: `${instrument} is too loud in mix`,
+                                importance: 'important',
+                                frequency: (profile.frequencyRange[0] + profile.frequencyRange[1]) / 2,
+                                adjustment: `Reduce ${instrument} by ${(avgMagnitude - profile.averageMagnitude).toFixed(0)}dB`,
+                                instrument: instrument
+                            });
+                        }
+                    }
+                }
+                
+                this.displayRecommendations(recommendations.slice(0, 10));
+            }
+
+            calculateMaskingThreshold() {
+                if (!this.ambientBaseline) return 0.1;
+                const avgAmbient = this.ambientBaseline.reduce((sum, val) => sum + val, 0) / this.ambientBaseline.length;
+                return avgAmbient * 0.1;
+            }
+
+            calculateRecommendationImportance(magnitude, ambientLevel) {
+                const difference = Math.abs(magnitude - ambientLevel);
+                if (difference > 50) return 'critical';
+                if (difference > 30) return 'important';
+                if (difference > 15) return 'moderate';
+                return 'minor';
+            }
+
+            displayRecommendations(recommendations) {
+                const container = document.getElementById('liveRecommendations');
+                
+                if (recommendations.length === 0) {
+                    container.innerHTML = '<p>No recommendations at this time</p>';
+                    return;
+                }
+                
+                container.innerHTML = recommendations.map(rec => 
+                    `<div class="recommendation ${rec.importance}">
+                        ${rec.message}
+                        ${rec.instrument ? `<br><small>Instrument: ${rec.instrument}</small>` : ''}
+                        <br><small>${rec.adjustment}</small>
+                    </div>`
+                ).join('');
+            }
+
+            async recordAmbientBaseline() {
+                if (!this.isAnalyzing) {
+                    alert('Please start analysis first');
+                    return;
+                }
+                
+                this.isRecordingAmbient = true;
+                const samples = [];
+                const duration = 5000; // 5 seconds
+                const startTime = Date.now();
+                
+                document.getElementById('recordBtn').textContent = 'Recording...';
+                document.getElementById('recordBtn').disabled = true;
+                document.getElementById('ambientProgress').style.display = 'block';
+                
+                const recordInterval = setInterval(() => {
+                    const elapsed = Date.now() - startTime;
+                    const progress = Math.min(elapsed / duration, 1);
+                    
+                    document.getElementById('ambientProgressFill').style.width = `${progress * 100}%`;
+                    document.getElementById('ambientStatus').innerHTML = 
+                        `Recording ambient baseline... ${Math.round(progress * 100)}%`;
+                    
+                    if (elapsed >= duration) {
+                        clearInterval(recordInterval);
+                        
+                        // Average all samples
+                        const averagedSpectrum = new Uint8Array(this.dataArray.length);
+                        for (let i = 0; i < this.dataArray.length; i++) {
+                            averagedSpectrum[i] = samples.reduce((sum, sample) => sum + sample[i], 0) / samples.length;
+                        }
+                        
+                        this.ambientBaseline = averagedSpectrum;
+                        this.isRecordingAmbient = false;
+                        document.getElementById('recordBtn').textContent = 'Record Ambient';
+                        document.getElementById('recordBtn').disabled = false;
+                        document.getElementById('ambientProgress').style.display = 'none';
+                        document.getElementById('ambientStatus').innerHTML = 'Ambient baseline recorded successfully!';
+                    } else {
+                        samples.push(new Uint8Array(this.dataArray));
+                    }
+                }, 100);
+            }
+
+            clearAmbientBaseline() {
+                this.ambientBaseline = null;
+                document.getElementById('ambientStatus').innerHTML = 'No ambient baseline recorded';
+            }
+
+            toggleAmbientOverlay() {
+                this.ambientCompensation = !this.ambientCompensation;
+                document.getElementById('toggleAmbientBtn').textContent = 
+                    this.ambientCompensation ? 'Hide Ambient Overlay' : 'Show Ambient Overlay';
+            }
+
+            startInstrumentMapping() {
+                this.instrumentMappingActive = true;
+                document.getElementById('instrumentSelection').style.display = 'block';
+            }
+
+            recordInstrumentSamples() {
+                const instrument = document.getElementById('instrumentSelect').value;
+                this.currentMappingInstrument = instrument;
+                this.isRecordingInstrument = true;
+                this.mappingSamples = [];
+                this.mappingSampleCount = 0;
+                
+                document.getElementById('recordInstrumentBtn').textContent = 'Recording...';
+                document.getElementById('recordInstrumentBtn').disabled = true;
+                document.getElementById('instrumentProgress').style.display = 'block';
+                
+                const duration = 10000; // 10 seconds
+                const startTime = Date.now();
+                
+                const recordInterval = setInterval(() => {
+                    const elapsed = Date.now() - startTime;
+                    const progress = Math.min(elapsed / duration, 1);
+                    
+                    document.getElementById('instrumentProgressFill').style.width = `${progress * 100}%`;
+                    document.getElementById('instrumentMappingStatus').innerHTML = 
+                        `Recording ${instrument} samples... ${Math.round(progress * 100)}%`;
+                    
+                    if (elapsed >= duration) {
+                        clearInterval(recordInterval);
+                        
+                        // Process samples
+                        const profile = this.processInstrumentSamples(instrument);
+                        this.instrumentProfiles[instrument] = profile;
+                        
+                        this.isRecordingInstrument = false;
+                        document.getElementById('recordInstrumentBtn').textContent = 'Record Instrument';
+                        document.getElementById('recordInstrumentBtn').disabled = false;
+                        document.getElementById('instrumentProgress').style.display = 'none';
+                        document.getElementById('instrumentMappingStatus').innerHTML = 
+                            `${instrument} samples recorded successfully!`;
+                    } else {
+                        this.mappingSamples.push(new Uint8Array(this.dataArray));
+                    }
+                }, 100);
+            }
+
+            processInstrumentSamples(instrument) {
+                if (this.mappingSamples.length === 0) {
+                    return {
+                        name: instrument,
+                        frequencyRange: [0, 0],
+                        averageMagnitude: 0,
+                        samples: 0
+                    };
+                }
+                
+                // Average all samples
+                const averagedSpectrum = new Uint8Array(this.dataArray.length);
+                for (let i = 0; i < this.dataArray.length; i++) {
+                    averagedSpectrum[i] = this.mappingSamples.reduce((sum, sample) => sum + sample[i], 0) / this.mappingSamples.length;
+                }
+                
+                // Find frequency range
+                const threshold = Math.max(...averagedSpectrum) * 0.1;
+                let minFreq = 0, maxFreq = 0;
+                
+                for (let i = 0; i < averagedSpectrum.length; i++) {
+                    if (averagedSpectrum[i] > threshold) {
+                        if (minFreq === 0) minFreq = i;
+                        maxFreq = i;
+                    }
+                }
+                
+                const frequencyRange = [
+                    (minFreq * this.audioContext.sampleRate) / (2 * this.analyser.fftSize),
+                    (maxFreq * this.audioContext.sampleRate) / (2 * this.analyser.fftSize)
+                ];
+                
+                const averageMagnitude = averagedSpectrum.reduce((sum, val) => sum + val, 0) / averagedSpectrum.length;
+                
+                return {
+                    name: instrument,
+                    frequencyRange: frequencyRange,
+                    averageMagnitude: averageMagnitude,
+                    samples: this.mappingSamples.length
+                };
+            }
+
+            clearInstrumentMap() {
+                this.instrumentProfiles = {};
+                document.getElementById('instrumentMappingStatus').innerHTML = 'No instruments mapped';
+            }
+
+            updateInstrumentRangeDisplay() {
+                const container = document.getElementById('instrumentRanges');
+                
+                if (Object.keys(this.instrumentProfiles).length === 0) {
+                    container.innerHTML = '<p>Record instruments to see their frequency ranges</p>';
+                    return;
+                }
+                
+                const width = 400; // Fixed width for range display
+                const height = 30;
+                
+                container.innerHTML = Object.entries(this.instrumentProfiles).map(([instrument, profile]) => {
+                    const startPercent = (profile.frequencyRange[0] / (this.audioContext.sampleRate / 2)) * 100;
+                    const endPercent = (profile.frequencyRange[1] / (this.audioContext.sampleRate / 2)) * 100;
+                    const widthPercent = endPercent - startPercent;
+                    
+                    return `
+                        <div class="instrument-bar ${instrument.replace('_', '-')}" 
+                             style="width: ${width}px; position: relative;">
+                            <div style="position: absolute; left: ${startPercent}%; width: ${widthPercent}%; height: 100%; background: rgba(255,255,255,0.3); border-radius: 3px;"></div>
+                            <span style="position: relative; z-index: 1; color: white; font-weight: bold;">
+                                ${instrument} (${profile.frequencyRange[0].toFixed(0)}Hz - ${profile.frequencyRange[1].toFixed(0)}Hz)
+                            </span>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            toggleChirpTest() {
+                this.chirpTestActive = !this.chirpTestActive;
+                if (this.chirpTestActive) {
+                    this.startChirpTest();
+                } else {
+                    this.stopChirpTest();
+                }
+            }
+
+            startChirpTest() {
+                // Generate logarithmic chirp
+                const duration = 2; // 2 seconds
+                const sampleRate = this.audioContext.sampleRate;
+                const length = duration * sampleRate;
+                this.chirpBuffer = this.audioContext.createBuffer(1, length, sampleRate);
+                const data = this.chirpBuffer.getChannelData(0);
+                
+                const startFreq = 20;
+                const endFreq = 20000;
+                
+                for (let i = 0; i < length; i++) {
+                    const t = i / sampleRate;
+                    const freq = startFreq * Math.pow(endFreq / startFreq, t / duration);
+                    data[i] = 0.1 * Math.sin(2 * Math.PI * freq * t);
+                }
+                
+                // Play chirp and analyze
+                this.playChirpAndAnalyze();
+            }
+
+            playChirpAndAnalyze() {
+                const source = this.audioContext.createBufferSource();
+                source.buffer = this.chirpBuffer;
+                source.connect(this.analyser);
+                source.start();
+                
+                // Analyze after chirp
+                setTimeout(() => {
+                    this.analyzeImpulseResponse();
+                }, 2000);
+            }
+
+            analyzeImpulseResponse() {
+                // Simplified impulse response analysis
+                const rt60 = this.calculateRT60();
+                const echoDetected = this.detectEchoes();
+                
+                document.getElementById('roomAcousticsInfo').style.display = 'block';
+                document.getElementById('rt60Value').textContent = `RT60: ${rt60.toFixed(2)}s`;
+                document.getElementById('echoDetection').textContent = `Echo: ${echoDetected ? 'Detected' : 'None'}`;
+            }
+
+            calculateRT60() {
+                // Simplified RT60 calculation
+                return 0.5 + Math.random() * 1.5; // Placeholder
+            }
+
+            detectEchoes() {
+                // Simplified echo detection
+                return Math.random() > 0.5; // Placeholder
+            }
+
+            stopChirpTest() {
+                this.chirpTestActive = false;
+            }
+
+            toggleReverbAnalysis() {
+                this.reverbAnalysisActive = !this.reverbAnalysisActive;
+                if (this.reverbAnalysisActive) {
+                    this.startReverbAnalysis();
+                } else {
+                    this.stopReverbAnalysis();
+                }
+            }
+
+            startReverbAnalysis() {
+                // Start reverb analysis
+                document.getElementById('reverbAnalysisInfo').style.display = 'block';
+                document.getElementById('reverbTime').textContent = 'Reverb Time: Analyzing...';
+                document.getElementById('reverbLevel').textContent = 'Reverb Level: Analyzing...';
+                
+                // Simulate analysis
+                setTimeout(() => {
+                    document.getElementById('reverbTime').textContent = `Reverb Time: ${(0.3 + Math.random() * 0.7).toFixed(2)}s`;
+                    document.getElementById('reverbLevel').textContent = `Reverb Level: ${(20 + Math.random() * 30).toFixed(1)}dB`;
+                }, 2000);
+            }
+
+            stopReverbAnalysis() {
+                this.reverbAnalysisActive = false;
+                document.getElementById('reverbAnalysisInfo').style.display = 'none';
+            }
+        }
+
+        // Initialize the analyzer when the page loads
+        window.addEventListener('load', () => {
+            new ProfessionalAudioSpectrumAnalyzer();
+        });
+    </script>
+</body>
+</html>

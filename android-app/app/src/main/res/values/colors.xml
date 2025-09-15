@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="primary_blue">#FF2196F3</color>
+    <color name="primary_dark">#FF1976D2</color>
+    <color name="accent_green">#FF4CAF50</color>
+    <color name="accent_red">#FFF44336</color>
+    <color name="accent_orange">#FFFF9800</color>
+    <color name="accent_yellow">#FFFFEB3B</color>
+    <color name="spectrum_bg">#FF1A1A1A</color>
+    <color name="spectrum_grid">#FF333333</color>
+    <color name="spectrum_bar">#FF00E676</color>
+    <color name="ambient_line">#FFFF5722</color>
+    <color name="recommendation_critical">#FFF44336</color>
+    <color name="recommendation_important">#FFFF9800</color>
+    <color name="recommendation_moderate">#FFFFEB3B</color>
+    <color name="recommendation_minor">#FF4CAF50</color>
+</resources>
